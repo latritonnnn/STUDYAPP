@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Planning Médecine" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-size='32' font-weight='800' fill='white'%3E🩺%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f766e'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-size='88' font-weight='800' fill='white'%3E🩺%3C/text%3E%3C/svg%3E" />
+  <title>Planning de Révision Médecine — 21 déc. 2026 – 10 janv. 2027</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Styles d'impression A4 propres (3 pages exactes) */
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm;
+    }
+
+    @media print {
+      *, *::before, *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-shadow: none !important;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 9pt !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .week-card {
+        display: block !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .week-card:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .week-table td {
+        padding: 4px 6px !important;
+      }
+
+      .slot-block {
+        padding: 3px 6px !important;
+        font-size: 8pt !important;
+        margin-bottom: 3px !important;
+      }
+
+      .print-footer {
+        display: flex !important;
+      }
+    }
+
+    /* Animation douce pour les modales */
+    .modal-enter {
+      animation: fadeScale 0.16s ease-out;
+    }
+    @keyframes fadeScale {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Scrollbar discrète */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Barre d'outils supérieure (masquée à l'impression) -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">🩺</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Planning Médecine</h1>
+          <p class="text-[11px] text-slate-500">21 déc. 2026 – 10 janv. 2027</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnToggleColors" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+          Couleurs
+        </button>
+
+        <button id="btnToggleAnki" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 transition">
+          Anki Sync
+        </button>
+
+        <button id="btnExportJson" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          Exporter / iCloud
+        </button>
+
+        <label class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Importer JSON
+          <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button id="btnIcloudHelp" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition" title="Aide synchronisation iCloud Drive">
+          Sync iCloud ?
+        </button>
+
+        <button id="btnReset" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 transition">
+          Réinitialiser
+        </button>
+
+        <button id="btnPrint" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 text-white shadow-sm flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+          Imprimer / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Onglets des semaines -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <button data-tab="all" class="tab-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white transition whitespace-nowrap">
+        Tout voir (3 semaines)
+      </button>
+      <button data-tab="0" class="tab-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap">
+        Semaine 1 (21–27 déc.)
+      </button>
+      <button data-tab="1" class="tab-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap">
+        Semaine 2 (28 déc.–3 janv.)
+      </button>
+      <button data-tab="2" class="tab-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap">
+        Semaine 3 (4–10 janv.)
+      </button>
+      <span id="saveIndicator" class="ml-auto text-[11px] font-medium text-emerald-700 hidden sm:inline-flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Enregistré
+      </span>
+    </div>
+  </header>
+
+  <!-- Panneau de gestion de la palette de couleurs (masqué par défaut et à l'impression) -->
+  <section id="colorPanel" class="no-print hidden max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Palette de couleurs des matières</h2>
+          <p class="text-xs text-slate-500">Cliquez sur un carré de couleur pour modifier la matière instantanément sur tout le planning.</p>
+        </div>
+        <button id="btnCloseColors" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100">
+          Fermer
+        </button>
+      </div>
+      <div id="colorGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+    </div>
+  </section>
+
+  <!-- Panneau Anki (AnkiConnect Mac + estimation cartes/temps pour iPad/iPhone) -->
+  <section id="ankiPanel" class="no-print hidden max-w-7xl mx-auto px-3 sm:px-6 pt-4">
+    <div class="bg-white rounded-2xl border border-teal-200 shadow-sm p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Synchronisation &amp; estimation Anki</h2>
+          <p class="text-xs text-slate-500">AnkiConnect sur Mac ou estimation manuelle sur iPad/iPhone.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnSyncAnkiConnect" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 text-white transition">
+            Sync AnkiConnect
+          </button>
+          <button id="btnCloseAnki" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100">
+            Fermer
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <label class="block text-xs font-semibold text-slate-700">
+          Cartes dues aujourd'hui
+          <input id="ankiDueCards" type="number" min="0" step="1" class="mt-1 w-full px-3 py-1.5 text-sm rounded-xl border border-slate-300" />
+        </label>
+        <label class="block text-xs font-semibold text-slate-700">
+          Moyenne (secondes / carte)
+          <input id="ankiAvgSec" type="number" min="1" step="1" class="mt-1 w-full px-3 py-1.5 text-sm rounded-xl border border-slate-300" />
+        </label>
+        <label class="block text-xs font-semibold text-slate-700">
+          Marge relecture / carte (s)
+          <input id="ankiBufferSec" type="number" min="0" step="1" class="mt-1 w-full px-3 py-1.5 text-sm rounded-xl border border-slate-300" />
+        </label>
+        <div class="rounded-xl bg-teal-50 border border-teal-200 p-2.5 flex flex-col justify-center">
+          <span class="text-[11px] font-semibold text-teal-800">Estimation aujourd'hui (+marge)</span>
+          <span id="ankiEstimateText" class="text-sm font-extrabold text-teal-950">—</span>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-800">Prévision cartes des jours prochains (J+1 à J+7)</span>
+          <button id="btnCalcForecast" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+            Estimer via AnkiConnect
+          </button>
+        </div>
+        <div id="ankiForecastGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span id="ankiStatusText" class="text-xs text-slate-500">Mode manuel / local actif</span>
+        <button id="btnApplyAnkiEstimate" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-teal-300 bg-white hover:bg-teal-50 text-teal-800 transition">
+          Appliquer uniquement à aujourd'hui
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Conteneur principal des 3 semaines -->
+  <main class="print-container max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-6" id="weeksContainer"></main>
+
+  <!-- Modale d'édition / ajout d'un créneau -->
+  <div id="slotModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="modal-enter bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Modifier le créneau</h3>
+        <button id="btnCloseModal" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="slotForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Titre du créneau</label>
+          <input id="inputSlotTitle" type="text" required placeholder="Ex: MDD cours 5" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Matière</label>
+            <select id="inputSlotSubject" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Durée (heures)</label>
+            <input id="inputSlotDuration" type="number" step="0.5" min="0.5" max="8" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Demi-journée</label>
+          <select id="inputSlotPeriod" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+            <option value="morning">Matin (9h00 – 13h00)</option>
+            <option value="afternoon">Après-midi (14h00 – 18h00)</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button type="button" id="btnDeleteSlot" class="px-3 py-2 text-xs font-semibold rounded-xl text-rose-600 hover:bg-rose-50 transition">
+            Supprimer
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnCancelModal" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              Annuler
+            </button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-xl bg-teal-700 hover:bg-teal-800 text-white transition">
+              Enregistrer
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bandeau d'aide Sync iCloud (masqué par défaut) -->
+  <div id="icloudHelpPanel" class="no-print hidden max-w-7xl mx-auto px-3 sm:px-6 pt-3">
+    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+      <div class="text-xs text-sky-900 leading-relaxed">
+        <strong>Synchroniser Mac / iPad / iPhone via iCloud Drive :</strong>
+        Cliquez sur <em>Exporter / iCloud</em> puis enregistrez le fichier <code>.json</code> dans un dossier dédié de votre iCloud Drive (ex. <em>Planning Médecine</em>). Sur un autre appareil, cliquez sur <em>Importer JSON</em> (ou glissez-déposez le fichier sur la page) pour charger la dernière version.
+      </div>
+      <button id="btnCloseIcloudHelp" class="text-sky-700 hover:text-sky-900 text-xs font-bold px-2 py-1 rounded-lg hover:bg-sky-100 shrink-0">
+        Fermer
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay visuel pour le glisser-déposer (Drag & Drop) d'un JSON -->
+  <div id="dropOverlay" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-sky-900/60 backdrop-blur-xs p-6 pointer-events-none">
+    <div class="bg-white/95 border-2 border-dashed border-sky-500 rounded-3xl px-10 py-8 text-center shadow-2xl">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+        </svg>
+      </div>
+      <p class="text-base font-bold text-slate-900">Déposez votre fichier .json ici</p>
+      <p class="text-xs text-slate-500 mt-1">Le planning sera importé et sauvegardé automatiquement.</p>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation (sans utiliser confirm()/alert()) -->
+  <div id="confirmModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="modal-enter bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5">
+      <h3 class="text-base font-bold text-slate-900 mb-1">Réinitialiser le planning ?</h3>
+      <p class="text-xs text-slate-600 mb-4">Toutes vos modifications locales et couleurs personnalisées seront remplacées par le planning par défaut.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelReset" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700">Annuler</button>
+        <button id="btnConfirmReset" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white">Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="no-print fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'med_revision_planner_v1';
+    const STORAGE_META_KEY = 'med_revision_planner_meta_v1';
+    // Palette par défaut (Anatomie en orange brûlé vif #ea580c)
+    const DEFAULT_SUBJECTS = {
+      anki:     { label: 'Anki',        color: '#0f766e', isNonStudy: false },
+      mdd:      { label: 'MDD',         color: '#2563eb', isNonStudy: false },
+      chimie:   { label: 'Chimie',      color: '#059669', isNonStudy: false },
+      stats:    { label: 'Stats',       color: '#d97706', isNonStudy: false },
+      pss:      { label: 'PSS',         color: '#7e22ce', isNonStudy: false },
+      anatomie: { label: 'Anatomie',    color: '#ea580c', isNonStudy: false },
+      physique: { label: 'Physique',    color: '#475569', isNonStudy: false },
+      upmed:    { label: 'UPMED',       color: '#4338ca', isNonStudy: false },
+      bonus:    { label: 'Bonus',       color: '#e11d48', isNonStudy: false },
+      rdv:      { label: 'RDV médical', color: '#334155', isNonStudy: true  },
+      repos:    { label: 'Repos',       color: '#94a3b8', isNonStudy: true  }
+    };
+
+    // Planning pré-rempli sur 3 semaines (21 déc. 2026 – 10 janv. 2027)
+    function getDefaultData() {
+      return {
+        subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+        weeks: [
+          {
+            id: 0,
+            title: 'Semaine 1 : 21 – 27 décembre 2026',
+            subtitle: 'Rattrapage MDD & Stats · Début PSS & Chimie',
+            objectives: [
+              'Boucler les cours MDD 5, 6 et 7 avant le 28 déc.',
+              'Boucler les cours Stats 9, 10 et 11 (3 h) + exercices',
+              'Avancer la PSS (5 h sur 10 h) et faire Chimie 9–12',
+              'Anki 4 h chaque matin (réduit à 2 h le 24 déc. pour pansements)'
+            ],
+            days: [
+              {
+                label: 'Lun. 21 déc.',
+                note: '',
+                morning: [
+                  { id: 'w0d0m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w0d0a1', title: 'RDV : Physio', subject: 'rdv', duration: 1.5 },
+                  { id: 'w0d0a2', title: 'MDD cours 5', subject: 'mdd', duration: 1.5 },
+                  { id: 'w0d0a3', title: 'Stats cours 9', subject: 'stats', duration: 1 }
+                ]
+              },
+              {
+                label: 'Mar. 22 déc.',
+                note: '',
+                morning: [
+                  { id: 'w0d1m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w0d1a1', title: 'PSS', subject: 'pss', duration: 1.5 },
+                  { id: 'w0d1a2', title: 'Chimie cours 9–10', subject: 'chimie', duration: 1.5 },
+                  { id: 'w0d1a3', title: 'Anatomie', subject: 'anatomie', duration: 1 }
+                ]
+              },
+              {
+                label: 'Mer. 23 déc.',
+                note: '',
+                morning: [
+                  { id: 'w0d2m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w0d2a1', title: 'RDV : Physio', subject: 'rdv', duration: 1.5 },
+                  { id: 'w0d2a2', title: 'MDD cours 6', subject: 'mdd', duration: 1.5 },
+                  { id: 'w0d2a3', title: 'Stats cours 10', subject: 'stats', duration: 1 }
+                ]
+              },
+              {
+                label: 'Jeu. 24 déc.',
+                note: '',
+                morning: [
+                  { id: 'w0d3m1', title: 'RDV : Pansements', subject: 'rdv', duration: 2 },
+                  { id: 'w0d3m2', title: 'Anki', subject: 'anki', duration: 2 }
+                ],
+                afternoon: [
+                  { id: 'w0d3a1', title: 'Chimie cours 11–12', subject: 'chimie', duration: 1.5 },
+                  { id: 'w0d3a2', title: 'Exos Chimie / Physique', subject: 'physique', duration: 2 },
+                  { id: 'w0d3a3', title: 'Anatomie', subject: 'anatomie', duration: 0.5 }
+                ]
+              },
+              {
+                label: 'Ven. 25 déc.',
+                note: 'Noël',
+                morning: [
+                  { id: 'w0d4m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w0d4a1', title: 'Repos de Noël', subject: 'repos', duration: 4 }
+                ]
+              },
+              {
+                label: 'Sam. 26 déc.',
+                note: '',
+                morning: [
+                  { id: 'w0d5m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w0d5a1', title: 'Stats cours 11', subject: 'stats', duration: 1 },
+                  { id: 'w0d5a2', title: 'PSS', subject: 'pss', duration: 2 },
+                  { id: 'w0d5a3', title: 'Exos Chimie', subject: 'chimie', duration: 1 }
+                ]
+              },
+              {
+                label: 'Dim. 27 déc.',
+                note: 'Jalon MDD/Stats',
+                morning: [
+                  { id: 'w0d6m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w0d6a1', title: 'MDD cours 7', subject: 'mdd', duration: 1.5 },
+                  { id: 'w0d6a2', title: 'Exos Stats', subject: 'stats', duration: 1 },
+                  { id: 'w0d6a3', title: 'PSS', subject: 'pss', duration: 1.5 }
+                ]
+              }
+            ]
+          },
+          {
+            id: 1,
+            title: 'Semaine 2 : 28 décembre 2026 – 3 janvier 2027',
+            subtitle: 'Fin PSS (10 h bouclées) · Introduction UPMED',
+            objectives: [
+              'Valider le jalon du 28 déc. (MDD & Stats rattrapés)',
+              'Terminer les 5 h restantes de PSS avant le 31 déc.',
+              'Intégrer UPMED en douceur du 31 déc. au 3 janv.',
+              'Anki 4 h chaque matin · Demi-journées réduites sur RDV'
+            ],
+            days: [
+              {
+                label: 'Lun. 28 déc.',
+                note: 'Jalon OK',
+                morning: [
+                  { id: 'w1d0m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d0a1', title: 'RDV : Physio', subject: 'rdv', duration: 1.5 },
+                  { id: 'w1d0a2', title: 'PSS', subject: 'pss', duration: 2 },
+                  { id: 'w1d0a3', title: 'Anatomie', subject: 'anatomie', duration: 0.5 }
+                ]
+              },
+              {
+                label: 'Mar. 29 déc.',
+                note: '',
+                morning: [
+                  { id: 'w1d1m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d1a1', title: 'Exos Physique', subject: 'physique', duration: 1 },
+                  { id: 'w1d1a2', title: 'PSS', subject: 'pss', duration: 2 },
+                  { id: 'w1d1a3', title: 'Exos Chimie', subject: 'chimie', duration: 0.5 },
+                  { id: 'w1d1a4', title: 'Anatomie', subject: 'anatomie', duration: 0.5 }
+                ]
+              },
+              {
+                label: 'Mer. 30 déc.',
+                note: 'Fin PSS',
+                morning: [
+                  { id: 'w1d2m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d2a1', title: 'RDV : Physio', subject: 'rdv', duration: 1.5 },
+                  { id: 'w1d2a2', title: 'PSS (fin des 10 h !)', subject: 'pss', duration: 1 },
+                  { id: 'w1d2a3', title: 'Exos Chimie', subject: 'chimie', duration: 1 },
+                  { id: 'w1d2a4', title: 'Anatomie', subject: 'anatomie', duration: 0.5 }
+                ]
+              },
+              {
+                label: 'Jeu. 31 déc.',
+                note: '',
+                morning: [
+                  { id: 'w1d3m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d3a1', title: 'Exos Chimie', subject: 'chimie', duration: 1 },
+                  { id: 'w1d3a2', title: 'UPMED', subject: 'upmed', duration: 1 },
+                  { id: 'w1d3a3', title: 'Exos Physique', subject: 'physique', duration: 1 },
+                  { id: 'w1d3a4', title: 'Anatomie', subject: 'anatomie', duration: 1 }
+                ]
+              },
+              {
+                label: 'Ven. 1 janv.',
+                note: 'Nouvel An',
+                morning: [
+                  { id: 'w1d4m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d4a1', title: 'UPMED', subject: 'upmed', duration: 2 },
+                  { id: 'w1d4a2', title: 'Exos Chimie', subject: 'chimie', duration: 1 },
+                  { id: 'w1d4a3', title: 'Anatomie', subject: 'anatomie', duration: 1 }
+                ]
+              },
+              {
+                label: 'Sam. 2 janv.',
+                note: '',
+                morning: [
+                  { id: 'w1d5m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d5a1', title: 'UPMED', subject: 'upmed', duration: 1.5 },
+                  { id: 'w1d5a2', title: 'Exos Physique', subject: 'physique', duration: 1.5 },
+                  { id: 'w1d5a3', title: 'Anatomie', subject: 'anatomie', duration: 1 }
+                ]
+              },
+              {
+                label: 'Dim. 3 janv.',
+                note: '',
+                morning: [
+                  { id: 'w1d6m1', title: 'Anki', subject: 'anki', duration: 4 }
+                ],
+                afternoon: [
+                  { id: 'w1d6a1', title: 'UPMED', subject: 'upmed', duration: 1.5 },
+                  { id: 'w1d6a2', title: 'Exos Chimie', subject: 'chimie', duration: 1 },
+                  { id: 'w1d6a3', title: 'Exos Physique', subject: 'physique', duration: 0.5 },
+                  { id: 'w1d6a4', title: 'Anatomie', subject: 'anatomie', duration: 1 }
+                ]
+              }
+            ]
+          },
+          {
+            id: 2,
+            title: 'Semaine 3 : 4 – 10 janvier 2027',
+            subtitle: 'Annales, UPMED matins, Bonus après-midi & examen blanc',
+            objectives: [
+              'Anki (3 h) + UPMED (1 h) chaque matin (réduit mar. 5 pour dentaire)',
+              'Bonus (1 h) chaque après-midi du lundi au vendredi',
+              'Faire l’examen blanc le mercredi 6 janvier après-midi',
+              'Dimanche 10 janvier travaillé (8 h : 4 h matin + 4 h après-midi)'
+            ],
+            days: [
+              {
+                label: 'Lun. 4 janv.',
+                note: '',
+                morning: [
+                  { id: 'w2d0m1', title: 'Anki', subject: 'anki', duration: 3 },
+                  { id: 'w2d0m2', title: 'UPMED', subject: 'upmed', duration: 1 }
+                ],
+                afternoon: [
+                  { id: 'w2d0a1', title: 'RDV : Physio', subject: 'rdv', duration: 1.5 },
+                  { id: 'w2d0a2', title: 'Exos Chimie', subject: 'chimie', duration: 1.5 },
+                  { id: 'w2d0a3', title: 'Bonus : Quiz / Exos', subject: 'bonus', duration: 1 }
+                ]
+              },
+              {
+                label: 'Mar. 5 janv.',
+                note: '',
+                morning: [
+                  { id: 'w2d1m1', title: 'RDV : Dentaire', subject: 'rdv', duration: 2 },
+                  { id: 'w2d1m2', title: 'Anki', subject: 'anki', duration: 2 }
+                ],
+                afternoon: [
+                  { id: 'w2d1a1', title: 'Exos Physique', subject: 'physique', duration: 1.5 },
+                  { id: 'w2d1a2', title: 'Exos Stats', subject: 'stats', duration: 1.5 },
+                  { id: 'w2d1a3', title: 'Bonus : Quiz / Exos', subject: 'bonus', duration: 1 }
+                ]
+              },
+              {
+                label: 'Mer. 6 janv.',
+                note: 'Exa blanc',
+                morning: [
+                  { id: 'w2d2m1', title: 'Anki', subject: 'anki', duration: 3 },
+                  { id: 'w2d2m2', title: 'UPMED', subject: 'upmed', duration: 1 }
+                ],
+                afternoon: [
+                  { id: 'w2d2a1', title: 'RDV : Physio', subject: 'rdv', duration: 1.5 },
+                  { id: 'w2d2a2', title: 'Examen blanc', subject: 'stats', duration: 1.5 },
+                  { id: 'w2d2a3', title: 'Bonus : Debrief', subject: 'bonus', duration: 1 }
+                ]
+              },
+              {
+                label: 'Jeu. 7 janv.',
+                note: '',
+                morning: [
+                  { id: 'w2d3m1', title: 'Anki', subject: 'anki', duration: 3 },
+                  { id: 'w2d3m2', title: 'UPMED', subject: 'upmed', duration: 1 }
+                ],
+                afternoon: [
+                  { id: 'w2d3a1', title: 'RDV : Ophtalmo', subject: 'rdv', duration: 1.5 },
+                  { id: 'w2d3a2', title: 'Correction & exos ciblés', subject: 'chimie', duration: 1.5 },
+                  { id: 'w2d3a3', title: 'Bonus : Révision erreurs', subject: 'bonus', duration: 1 }
+                ]
+              },
+              {
+                label: 'Ven. 8 janv.',
+                note: '',
+                morning: [
+                  { id: 'w2d4m1', title: 'Anki', subject: 'anki', duration: 3 },
+                  { id: 'w2d4m2', title: 'UPMED', subject: 'upmed', duration: 1 }
+                ],
+                afternoon: [
+                  { id: 'w2d4a1', title: 'Exos Stats', subject: 'stats', duration: 1 },
+                  { id: 'w2d4a2', title: 'UPMED', subject: 'upmed', duration: 1 },
+                  { id: 'w2d4a3', title: 'Bonus : Quiz / Exos', subject: 'bonus', duration: 1 },
+                  { id: 'w2d4a4', title: 'Anatomie', subject: 'anatomie', duration: 1 }
+                ]
+              },
+              {
+                label: 'Sam. 9 janv.',
+                note: '',
+                morning: [
+                  { id: 'w2d5m1', title: 'Anki', subject: 'anki', duration: 3 },
+                  { id: 'w2d5m2', title: 'UPMED', subject: 'upmed', duration: 1 }
+                ],
+                afternoon: [
+                  { id: 'w2d5a1', title: 'Formules Physique / Chimie', subject: 'physique', duration: 1 },
+                  { id: 'w2d5a2', title: 'Révision PSS', subject: 'pss', duration: 1 },
+                  { id: 'w2d5a3', title: 'UPMED', subject: 'upmed', duration: 1.5 },
+                  { id: 'w2d5a4', title: 'Anatomie', subject: 'anatomie', duration: 0.5 }
+                ]
+              },
+              {
+                label: 'Dim. 10 janv.',
+                note: 'Travaillé',
+                morning: [
+                  { id: 'w2d6m1', title: 'Anki', subject: 'anki', duration: 3 },
+                  { id: 'w2d6m2', title: 'UPMED', subject: 'upmed', duration: 1 }
+                ],
+                afternoon: [
+                  { id: 'w2d6a1', title: 'Bilan & points clés', subject: 'stats', duration: 2 },
+                  { id: 'w2d6a2', title: 'UPMED', subject: 'upmed', duration: 2 }
+                ]
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    // État global
+    let state = loadState();
+    let activeTab = 'all';
+    let editingContext = null; // { weekIdx, dayIdx, period, slotId }
+
+    function getDefaultAnkiConfig() {
+      return {
+        endpoint: 'http://127.0.0.1:8765',
+        dueCards: 0,
+        avgSecondsPerCard: 25,
+        bufferSecondsPerCard: 15,
+        forecastCards: [0, 0, 0, 0, 0, 0, 0],
+        estimatedHours: null,
+        lastSync: null,
+        source: 'manuel'
+      };
+    }
+
+    function ensureAnkiConfig() {
+      if (!state.anki) state.anki = getDefaultAnkiConfig();
+      if (state.anki.bufferSecondsPerCard === undefined) state.anki.bufferSecondsPerCard = 15;
+      if (!Array.isArray(state.anki.forecastCards) || state.anki.forecastCards.length !== 7) {
+        state.anki.forecastCards = [0, 0, 0, 0, 0, 0, 0];
+      }
+      return state.anki;
+    }
+
+    function computeAnkiEstimateHours(dueCards, avgSec, bufferSec = 15) {
+      const cards = Math.max(0, Number(dueCards) || 0);
+      const sec = Math.max(1, Number(avgSec) || 25) + Math.max(0, Number(bufferSec) || 0);
+      if (!cards) return null;
+      return Math.round(((cards * sec) / 3600) * 2) / 2; // arrondi au 0,5 h
+    }
+
+    function getDayIndexMapping() {
+      // Dates exactes correspondant aux 21 jours du planning (21 déc. 2026 -> 10 janv. 2027)
+      const start = new Date(2026, 11, 21);
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((todayMidnight - start) / 86400000);
+      const map = [];
+      state.weeks.forEach((week, wIdx) => {
+        week.days.forEach((day, dIdx) => {
+          const globalIdx = wIdx * 7 + dIdx;
+          const dateObj = new Date(2026, 11, 21 + globalIdx);
+          map.push({ wIdx, dIdx, globalIdx, dateObj });
+        });
+      });
+      const currentGlobalIdx = (diffDays >= 0 && diffDays < map.length) ? diffDays : 0;
+      return { map, currentGlobalIdx, isExactMatch: diffDays >= 0 && diffDays < map.length };
+    }
+
+    function refreshAnkiPanelUI() {
+      const anki = ensureAnkiConfig();
+      const dueEl = document.getElementById('ankiDueCards');
+      const avgEl = document.getElementById('ankiAvgSec');
+      const bufEl = document.getElementById('ankiBufferSec');
+      const estEl = document.getElementById('ankiEstimateText');
+      const statusEl = document.getElementById('ankiStatusText');
+      const gridEl = document.getElementById('ankiForecastGrid');
+      if (!dueEl || !avgEl || !bufEl || !estEl || !statusEl || !gridEl) return;
+
+      dueEl.value = anki.dueCards ?? 0;
+      avgEl.value = anki.avgSecondsPerCard ?? 25;
+      bufEl.value = anki.bufferSecondsPerCard ?? 15;
+
+      const secPerCard = (Number(anki.avgSecondsPerCard) || 25) + (Number(anki.bufferSecondsPerCard) || 0);
+      const rawHours = (Number(anki.dueCards) || 0) * secPerCard / 3600;
+      const rounded = computeAnkiEstimateHours(anki.dueCards, anki.avgSecondsPerCard, anki.bufferSecondsPerCard);
+      estEl.textContent = anki.dueCards > 0
+        ? `${rawHours.toFixed(1).replace('.', ',')} h (~${formatHours(rounded)})`
+        : 'Renseignez des cartes dues';
+
+      const { isExactMatch } = getDayIndexMapping();
+      const syncTxt = anki.lastSync
+        ? ` · Maj ${new Date(anki.lastSync).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+        : '';
+      statusEl.textContent = `Source : ${anki.source || 'manuel'} · Cible : ${isExactMatch ? 'aujourd’hui' : 'Lun. 21 déc. (défaut)'}${syncTxt}`;
+
+      gridEl.innerHTML = anki.forecastCards.map((cnt, i) => {
+        const estH = computeAnkiEstimateHours(cnt, anki.avgSecondsPerCard, anki.bufferSecondsPerCard);
+        return `
+          <label class="block rounded-lg border border-slate-200 bg-white p-1.5 text-[10px]">
+            <span class="font-bold text-slate-700 block">J+${i + 1}</span>
+            <input type="number" min="0" step="1" data-forecast-idx="${i}" value="${Number(cnt) || 0}" class="anki-forecast-input mt-0.5 w-full px-1.5 py-0.5 text-xs rounded border border-slate-300" />
+            <span class="text-[9px] text-teal-700 font-semibold block mt-0.5">${cnt > 0 ? '~' + formatHours(estH) : '—'}</span>
+          </label>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('.anki-forecast-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.forecastIdx);
+          anki.forecastCards[idx] = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          refreshAnkiPanelUI();
+          renderWeeks();
+        });
+      });
+    }
+
+    async function invokeAnkiConnect(endpoint, action, params = {}) {
+      const res = await fetch(endpoint || 'http://127.0.0.1:8765', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, version: 6, params })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      return data.result;
+    }
+
+    async function syncForecastFromAnkiConnect() {
+      const anki = ensureAnkiConfig();
+      const statusEl = document.getElementById('ankiStatusText');
+      try {
+        statusEl.textContent = 'Calcul prévision J+1 à J+7 via AnkiConnect...';
+        const cardIds = await invokeAnkiConnect(anki.endpoint, 'findCards', { query: 'is:due OR prop:due<=7' });
+        const forecast = [0, 0, 0, 0, 0, 0, 0];
+        if (Array.isArray(cardIds) && cardIds.length) {
+          const intervals = await invokeAnkiConnect(anki.endpoint, 'getIntervals', { cards: cardIds });
+          if (Array.isArray(intervals)) {
+            intervals.forEach(iv => {
+              if (typeof iv === 'number' && iv >= 1 && iv <= 7) {
+                forecast[iv - 1] += 1;
+              }
+            });
+          }
+        }
+        anki.forecastCards = forecast;
+        anki.lastSync = new Date().toISOString();
+        anki.source = 'AnkiConnect (prévision)';
+        saveState('Prévision Anki');
+        refreshAnkiPanelUI();
+        renderWeeks();
+        showToast('Prévision J+1 à J+7 mise à jour');
+      } catch (err) {
+        statusEl.textContent = 'Prévision AnkiConnect indisponible (saisie manuelle J+1..J+7 active).';
+        showToast('Impossible de lire les intervalles AnkiConnect');
+      }
+    }
+
+    async function syncFromAnkiConnect() {
+      const anki = ensureAnkiConfig();
+      const statusEl = document.getElementById('ankiStatusText');
+      try {
+        statusEl.textContent = 'Connexion à AnkiConnect...';
+        const decks = await invokeAnkiConnect(anki.endpoint, 'deckNames');
+        let dueTotal = 0;
+        for (const deck of decks) {
+          const stats = await invokeAnkiConnect(anki.endpoint, 'getDeckStats', { decks: [deck] });
+          const entry = stats && Object.values(stats)[0];
+          if (entry) {
+            dueTotal += (entry.new_count || 0) + (entry.learn_count || 0) + (entry.review_count || 0);
+          }
+        }
+
+        // Estimation moyenne temps/carte via l'historique si disponible
+        let avgSec = anki.avgSecondsPerCard || 25;
+        try {
+          const reviews = await invokeAnkiConnect(anki.endpoint, 'getNumReviewsOfToday');
+          if (typeof reviews === 'number' && reviews > 0 && decks.length) {
+            const msToday = await invokeAnkiConnect(anki.endpoint, 'cardReviews', { deck: decks[0] });
+            if (Array.isArray(msToday) && msToday.length) {
+              const totalMs = msToday.reduce((acc, r) => acc + (r[3] || 0), 0);
+              const computed = Math.round(totalMs / msToday.length / 1000);
+              if (computed >= 5 && computed <= 180) avgSec = computed;
+            }
+          }
+        } catch (_) {}
+
+        anki.dueCards = dueTotal;
+        anki.avgSecondsPerCard = avgSec;
+        anki.estimatedHours = computeAnkiEstimateHours(dueTotal, avgSec, anki.bufferSecondsPerCard);
+        anki.lastSync = new Date().toISOString();
+        anki.source = 'AnkiConnect (Mac)';
+        saveState('Anki sync');
+        refreshAnkiPanelUI();
+        renderWeeks();
+        showToast(`Anki synchronisé : ${dueTotal} cartes dues`);
+      } catch (err) {
+        statusEl.textContent = 'AnkiConnect inaccessible (ouvre Anki sur Mac ou saisis manuellement).';
+        showToast('AnkiConnect non détecté (HTTPS/iPad bloqué ou Anki fermé)');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.weeks && parsed.subjects) return parsed;
+        }
+      } catch (e) {
+        console.warn('Erreur lecture localStorage', e);
+      }
+      return getDefaultData();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function formatHours(h) {
+      const n = Number(h) || 0;
+      const rounded = Math.round(n * 100) / 100;
+      return `${String(rounded).replace('.', ',')} h`;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#0f766e').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function updateSaveIndicator(label = 'Enregistré', timestamp = null) {
+      const ind = document.getElementById('saveIndicator');
+      if (!ind) return;
+      let ts = timestamp;
+      if (!ts) {
+        try {
+          ts = localStorage.getItem(STORAGE_META_KEY);
+        } catch (e) {}
+      }
+      const formatted = ts
+        ? new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+        : '';
+      ind.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> ${label}${formatted ? ' · ' + formatted : ''}`;
+    }
+
+    function saveState(label = 'Enregistré') {
+      try {
+        const now = new Date().toISOString();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_META_KEY, now);
+        updateSaveIndicator(label, now);
+      } catch (e) {
+        console.warn('Erreur sauvegarde localStorage', e);
+      }
+    }
+    // Aide Sync iCloud
+    document.getElementById('btnIcloudHelp').addEventListener('click', () => {
+      document.getElementById('icloudHelpPanel').classList.toggle('hidden');
+    });
+    document.getElementById('btnCloseIcloudHelp').addEventListener('click', () => {
+      document.getElementById('icloudHelpPanel').classList.add('hidden');
+    });
+
+    // Export JSON via Web Share API (iCloud Drive / Fichiers) avec repli téléchargement classique
+    document.getElementById('btnExportJson').addEventListener('click', async () => {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const fileName = `planning_revision_${dateStr}.json`;
+      const jsonContent = JSON.stringify(state, null, 2);
+      const blob = new Blob([jsonContent], { type: 'application/json' });
+
+      // Priorité à la feuille de partage native sur iOS / iPadOS / macOS Safari
+      if (navigator.canShare && typeof File !== 'undefined') {
+        try {
+          const file = new File([blob], fileName, { type: 'application/json' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Planning de révision médecine',
+              text: 'Sauvegarde JSON du planning (iCloud Drive)',
+              files: [file]
+            });
+            showToast('Partagé / enregistré via la feuille iCloud');
+            return;
+          }
+        } catch (err) {
+          // Si l'utilisateur annule le partage, ne pas déclencher le téléchargement de repli
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Repli automatique : téléchargement classique
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exporté : ${fileName}`);
+    });
+
+    // Fonction commune d'import JSON (bouton + glisser-déposer)
+    function importJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.weeks || !parsed.subjects) throw new Error('Format invalide');
+          state = parsed;
+          saveState('Importé');
+          renderColorPanel();
+          renderWeeks();
+          showToast('Planning importé avec succès');
+        } catch (err) {
+          showToast('Erreur : fichier JSON invalide');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Import JSON via bouton (iCloud Drive / Fichiers)
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      importJsonFile(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    // Support du glisser-déposer (Drag & Drop) n'importe où sur la fenêtre
+    let dragCounter = 0;
+    const dropOverlay = document.getElementById('dropOverlay');
+
+    window.addEventListener('dragenter', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.remove('hidden');
+        dropOverlay.classList.add('flex');
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('dragleave', () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) {
+        dropOverlay.classList.add('hidden');
+        dropOverlay.classList.remove('flex');
+      }
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.add('hidden');
+      dropOverlay.classList.remove('flex');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) importJsonFile(file);
+    });
+
+    function renderColorPanel() {
+      const grid = document.getElementById('colorGrid');
+      if (!grid) return;
+      grid.innerHTML = Object.entries(state.subjects).map(([key, subj]) => `
+        <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100 cursor-pointer transition">
+          <input type="color" value="${subj.color}" data-subject="${key}" class="color-picker w-6 h-6 rounded border-0 bg-transparent cursor-pointer shrink-0" />
+          <span class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(subj.label)}</span>
+        </label>
+      `).join('');
+
+      grid.querySelectorAll('.color-picker').forEach(picker => {
+        picker.addEventListener('input', (e) => {
+          const key = e.target.dataset.subject;
+          state.subjects[key].color = e.target.value;
+          saveState();
+          renderWeeks();
+        });
+      });
+    }
+
+    function computeWeekStats(week) {
+      let totalStudy = 0;
+      let totalAll = 0;
+      const bySubject = {};
+      Object.keys(state.subjects).forEach(k => { bySubject[k] = 0; });
+
+      week.days.forEach(day => {
+        [...day.morning, ...day.afternoon].forEach(slot => {
+          const d = Number(slot.duration) || 0;
+          totalAll += d;
+          bySubject[slot.subject] = (bySubject[slot.subject] || 0) + d;
+          const subj = state.subjects[slot.subject];
+          if (subj && !subj.isNonStudy) {
+            totalStudy += d;
+          }
+        });
+      });
+      return { totalStudy, totalAll, bySubject };
+    }
+
+    function renderSlotCell(weekIdx, dayIdx, period, slots) {
+      const total = slots.reduce((acc, s) => acc + (Number(s.duration) || 0), 0);
+      const isBalanced = Math.abs(total - 4) < 0.01;
+      const warnClass = total > 4
+        ? 'text-rose-700 bg-rose-50 border-rose-200'
+        : total < 4
+          ? 'text-amber-700 bg-amber-50 border-amber-200'
+          : 'text-emerald-700 bg-emerald-50 border-emerald-200';
+      const warnText = total > 4
+        ? `⚠ ${formatHours(total)} (+${formatHours(total - 4)})`
+        : total < 4
+          ? `⚠ ${formatHours(total)} / 4 h`
+          : `4 h`;
+
+      const blocksHtml = slots.map(slot => {
+        const subj = state.subjects[slot.subject] || state.subjects.anki;
+        const bg = hexToRgba(subj.color, 0.12);
+        const border = subj.color;
+        const italic = slot.subject === 'rdv' ? 'italic' : '';
+        const ankiCfg = ensureAnkiConfig();
+        const { map, currentGlobalIdx } = getDayIndexMapping();
+        const slotGlobalIdx = weekIdx * 7 + dayIdx;
+        let ankiBadge = '';
+        if (slot.subject === 'anki') {
+          if (slotGlobalIdx === currentGlobalIdx && ankiCfg.dueCards > 0) {
+            const estH = computeAnkiEstimateHours(ankiCfg.dueCards, ankiCfg.avgSecondsPerCard, ankiCfg.bufferSecondsPerCard);
+            ankiBadge = `<span class="ml-1.5 text-[10px] font-semibold px-1.5 py-0.2 rounded bg-teal-900/10 text-teal-900">Aujourd'hui : ${ankiCfg.dueCards}c · ~${formatHours(estH)}</span>`;
+          } else if (slotGlobalIdx > currentGlobalIdx && slotGlobalIdx <= currentGlobalIdx + 7) {
+            const fIdx = slotGlobalIdx - currentGlobalIdx - 1;
+            const fCards = Number(ankiCfg.forecastCards[fIdx]) || 0;
+            if (fCards > 0) {
+              const estH = computeAnkiEstimateHours(fCards, ankiCfg.avgSecondsPerCard, ankiCfg.bufferSecondsPerCard);
+              ankiBadge = `<span class="ml-1.5 text-[10px] font-medium px-1.5 py-0.2 rounded bg-slate-900/10 text-slate-800">Prév J+${fIdx + 1} : ${fCards}c · ~${formatHours(estH)}</span>`;
+            }
+          }
+        }
+        return `
+          <button
+            type="button"
+            data-week="${weekIdx}"
+            data-day="${dayIdx}"
+            data-period="${period}"
+            data-id="${slot.id}"
+            class="slot-block w-full text-left px-2.5 py-1.5 rounded-lg border-l-4 text-xs font-medium flex items-center justify-between gap-2 hover:brightness-95 transition cursor-pointer ${italic}"
+            style="background-color: ${bg}; border-left-color: ${border}; color: #0f172a;"
+            title="Cliquer pour modifier"
+          >
+            <span class="truncate">${escapeHtml(slot.title)}${ankiBadge}</span>
+            <span class="shrink-0 text-[11px] font-bold px-1.5 py-0.5 rounded bg-white/70" style="color: ${border};">${formatHours(slot.duration)}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-1.5">
+          ${blocksHtml}
+          <div class="no-print flex items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              data-add="true"
+              data-week="${weekIdx}"
+              data-day="${dayIdx}"
+              data-period="${period}"
+              class="text-[11px] font-semibold text-teal-700 hover:text-teal-900 hover:bg-teal-50 px-2 py-0.5 rounded-md transition"
+            >
+              + Ajouter
+            </button>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${warnClass}">
+              ${isBalanced ? '✓ 4 h' : warnText}
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderWeeks() {
+      const container = document.getElementById('weeksContainer');
+      container.innerHTML = '';
+
+      state.weeks.forEach((week, wIdx) => {
+        if (activeTab !== 'all' && Number(activeTab) !== wIdx) return;
+
+        const stats = computeWeekStats(week);
+        const chipsHtml = Object.entries(state.subjects)
+          .filter(([k]) => stats.bySubject[k] > 0)
+          .map(([k, subj]) => `
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-800">
+              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${subj.color};"></span>
+              ${subj.label} : ${formatHours(stats.bySubject[k])}
+            </span>
+          `).join('');
+
+        const legendHtml = Object.entries(state.subjects)
+          .map(([, subj]) => `
+            <span class="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600">
+              <span class="w-2.5 h-2.5 rounded-sm" style="background:${subj.color};"></span>
+              ${subj.label}
+            </span>
+          `).join('');
+
+        const objectivesHtml = week.objectives.map((obj, oIdx) => `
+          <li class="flex items-start gap-1.5">
+            <span class="text-teal-600 mt-0.5">•</span>
+            <input
+              type="text"
+              value="${escapeHtml(obj)}"
+              data-week-obj="${wIdx}"
+              data-obj-idx="${oIdx}"
+              class="obj-input w-full bg-transparent text-xs text-slate-700 focus:outline-none focus:bg-white focus:ring-1 focus:ring-teal-500 rounded px-1 -ml-1"
+            />
+          </li>
+        `).join('');
+
+        const rowsHtml = week.days.map((day, dIdx) => `
+          <tr class="${dIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'} border-t border-slate-200">
+            <td class="px-3 py-2.5 align-top border-r border-slate-200 w-[140px]">
+              <div class="font-bold text-xs sm:text-sm text-slate-900">${escapeHtml(day.label)}</div>
+              ${day.note ? `<span class="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-teal-50 text-teal-800 border border-teal-200">${escapeHtml(day.note)}</span>` : ''}
+            </td>
+            <td class="px-2.5 py-2 align-top border-r border-slate-200 w-[40%]">
+              ${renderSlotCell(wIdx, dIdx, 'morning', day.morning)}
+            </td>
+            <td class="px-2.5 py-2 align-top w-[40%]">
+              ${renderSlotCell(wIdx, dIdx, 'afternoon', day.afternoon)}
+            </td>
+          </tr>
+        `).join('');
+
+        const card = document.createElement('section');
+        card.className = 'week-card bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-end justify-between gap-2 pb-3 border-b-2 border-teal-800 mb-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-teal-900 tracking-tight">${escapeHtml(week.title)}</h2>
+              <p class="text-xs text-slate-500">${escapeHtml(week.subtitle)}</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-bold text-slate-800">Total étude : <span class="text-teal-700 text-sm">${formatHours(stats.totalStudy)}</span></div>
+              <div class="text-[11px] text-slate-500">dont Anki : ${formatHours(stats.bySubject.anki || 0)} · Hors RDV/Repos</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">${legendHtml}</div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
+            <div class="rounded-xl border border-slate-200 border-l-4 border-l-teal-700 bg-teal-50/40 p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-teal-900">Objectifs de la semaine</span>
+                <span class="no-print text-[10px] text-slate-400">éditables</span>
+              </div>
+              <ul class="space-y-1">${objectivesHtml}</ul>
+            </div>
+            <div class="rounded-xl border border-slate-200 border-t-4 border-t-slate-800 bg-white p-3 flex flex-col justify-between">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-800 mb-2">Répartition des heures (auto-calculé)</div>
+                <div class="flex flex-wrap gap-1.5">${chipsHtml}</div>
+              </div>
+              <div class="mt-2.5 pt-2 border-t border-dashed border-slate-200 text-xs font-bold text-teal-900 flex justify-between">
+                <span>Total étude (Anki inclus)</span>
+                <span>${formatHours(stats.totalStudy)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="week-table w-full border-collapse text-left min-w-[600px]">
+              <thead>
+                <tr class="bg-teal-900 text-white text-xs">
+                  <th class="px-3 py-2.5 font-semibold border-r border-teal-800">Jour</th>
+                  <th class="px-3 py-2.5 font-semibold border-r border-teal-800">Matin (9h00 – 13h00 · 4 h)</th>
+                  <th class="px-3 py-2.5 font-semibold">Après-midi (14h00 – 18h00 · 4 h)</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="print-footer hidden justify-between items-center pt-3 mt-3 border-t border-slate-200 text-[10px] text-slate-500">
+            <span>Planning de révision médecine (21 déc. 2026 – 10 janv. 2027)</span>
+            <span>Page ${wIdx + 1} sur 3</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      bindWeekEvents();
+    }
+
+    function bindWeekEvents() {
+      // Clic sur un créneau pour éditer
+      document.querySelectorAll('.slot-block').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openSlotModal(
+            Number(btn.dataset.week),
+            Number(btn.dataset.day),
+            btn.dataset.period,
+            btn.dataset.id
+          );
+        });
+      });
+
+      // Clic sur "+ Ajouter"
+      document.querySelectorAll('button[data-add="true"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openSlotModal(
+            Number(btn.dataset.week),
+            Number(btn.dataset.day),
+            btn.dataset.period,
+            null
+          );
+        });
+      });
+
+      // Édition des objectifs hebdomadaires
+      document.querySelectorAll('.obj-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const w = Number(e.target.dataset.weekObj);
+          const idx = Number(e.target.dataset.objIdx);
+          state.weeks[w].objectives[idx] = e.target.value;
+          saveState();
+        });
+      });
+    }
+
+    function openSlotModal(weekIdx, dayIdx, period, slotId) {
+      editingContext = { weekIdx, dayIdx, period, slotId };
+      const modal = document.getElementById('slotModal');
+      const titleEl = document.getElementById('modalTitle');
+      const inpTitle = document.getElementById('inputSlotTitle');
+      const inpSubj = document.getElementById('inputSlotSubject');
+      const inpDur = document.getElementById('inputSlotDuration');
+      const inpPeriod = document.getElementById('inputSlotPeriod');
+      const btnDel = document.getElementById('btnDeleteSlot');
+
+      // Remplir le select des matières
+      inpSubj.innerHTML = Object.entries(state.subjects)
+        .map(([k, s]) => `<option value="${k}">${s.label}</option>`)
+        .join('');
+
+      inpPeriod.value = period;
+
+      if (slotId) {
+        const list = state.weeks[weekIdx].days[dayIdx][period];
+        const slot = list.find(s => s.id === slotId);
+        if (!slot) return;
+        titleEl.textContent = 'Modifier le créneau';
+        inpTitle.value = slot.title;
+        inpSubj.value = slot.subject;
+        inpDur.value = slot.duration;
+        btnDel.classList.remove('invisible');
+      } else {
+        titleEl.textContent = 'Ajouter un créneau';
+        inpTitle.value = '';
+        inpSubj.value = 'upmed';
+        inpDur.value = 1;
+        btnDel.classList.add('invisible');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => inpTitle.focus(), 50);
+    }
+
+    function closeSlotModal() {
+      const modal = document.getElementById('slotModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingContext = null;
+    }
+
+    // Soumission du formulaire de créneau
+    document.getElementById('slotForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!editingContext) return;
+      const { weekIdx, dayIdx, period, slotId } = editingContext;
+      const day = state.weeks[weekIdx].days[dayIdx];
+      const sourceList = day[period];
+      const targetPeriod = document.getElementById('inputSlotPeriod').value;
+      const targetList = day[targetPeriod];
+      const title = document.getElementById('inputSlotTitle').value.trim();
+      const subject = document.getElementById('inputSlotSubject').value;
+      const duration = Math.max(0.5, Number(document.getElementById('inputSlotDuration').value) || 1);
+
+      if (slotId) {
+        const idx = sourceList.findIndex(s => s.id === slotId);
+        if (idx !== -1) {
+          const updatedSlot = { ...sourceList[idx], title, subject, duration };
+          if (targetPeriod === period) {
+            sourceList[idx] = updatedSlot;
+          } else {
+            sourceList.splice(idx, 1);
+            targetList.push(updatedSlot);
+          }
+        }
+        showToast('Créneau mis à jour');
+      } else {
+        targetList.push({ id: 'slot_' + Date.now() + Math.random().toString(16).slice(2, 6), title, subject, duration });
+        showToast('Créneau ajouté');
+      }
+
+      saveState();
+      closeSlotModal();
+      renderWeeks();
+    });
+
+    // Suppression d'un créneau
+    document.getElementById('btnDeleteSlot').addEventListener('click', () => {
+      if (!editingContext || !editingContext.slotId) return;
+      const { weekIdx, dayIdx, period, slotId } = editingContext;
+      state.weeks[weekIdx].days[dayIdx][period] = state.weeks[weekIdx].days[dayIdx][period].filter(s => s.id !== slotId);
+      saveState();
+      closeSlotModal();
+      renderWeeks();
+      showToast('Créneau supprimé');
+    });
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeSlotModal);
+    document.getElementById('btnCancelModal').addEventListener('click', closeSlotModal);
+    document.getElementById('slotModal').addEventListener('click', (e) => {
+      if (e.target.id === 'slotModal') closeSlotModal();
+    });
+
+    // Onglets de semaines
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b === btn
+            ? 'tab-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white transition whitespace-nowrap'
+            : 'tab-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition whitespace-nowrap';
+        });
+        renderWeeks();
+      });
+    });
+
+    // Panneau couleurs
+    document.getElementById('btnToggleColors').addEventListener('click', () => {
+      document.getElementById('colorPanel').classList.toggle('hidden');
+      renderColorPanel();
+    });
+    document.getElementById('btnCloseColors').addEventListener('click', () => {
+      document.getElementById('colorPanel').classList.add('hidden');
+    });
+
+    // Panneau Anki
+    document.getElementById('btnToggleAnki').addEventListener('click', () => {
+      document.getElementById('ankiPanel').classList.toggle('hidden');
+      refreshAnkiPanelUI();
+    });
+    document.getElementById('btnCloseAnki').addEventListener('click', () => {
+      document.getElementById('ankiPanel').classList.add('hidden');
+    });
+    document.getElementById('ankiDueCards').addEventListener('input', (e) => {
+      const anki = ensureAnkiConfig();
+      anki.dueCards = Math.max(0, Number(e.target.value) || 0);
+      anki.source = 'manuel';
+      anki.estimatedHours = computeAnkiEstimateHours(anki.dueCards, anki.avgSecondsPerCard);
+      saveState();
+      refreshAnkiPanelUI();
+      renderWeeks();
+    });
+    document.getElementById('ankiAvgSec').addEventListener('input', (e) => {
+      const anki = ensureAnkiConfig();
+      anki.avgSecondsPerCard = Math.max(1, Number(e.target.value) || 25);
+      anki.source = 'manuel';
+      anki.estimatedHours = computeAnkiEstimateHours(anki.dueCards, anki.avgSecondsPerCard, anki.bufferSecondsPerCard);
+      saveState();
+      refreshAnkiPanelUI();
+      renderWeeks();
+    });
+    document.getElementById('ankiBufferSec').addEventListener('input', (e) => {
+      const anki = ensureAnkiConfig();
+      anki.bufferSecondsPerCard = Math.max(0, Number(e.target.value) || 0);
+      anki.source = 'manuel';
+      anki.estimatedHours = computeAnkiEstimateHours(anki.dueCards, anki.avgSecondsPerCard, anki.bufferSecondsPerCard);
+      saveState();
+      refreshAnkiPanelUI();
+      renderWeeks();
+    });
+    document.getElementById('btnSyncAnkiConnect').addEventListener('click', syncFromAnkiConnect);
+    document.getElementById('btnCalcForecast').addEventListener('click', syncForecastFromAnkiConnect);
+    document.getElementById('btnApplyAnkiEstimate').addEventListener('click', () => {
+      const anki = ensureAnkiConfig();
+      const est = computeAnkiEstimateHours(anki.dueCards, anki.avgSecondsPerCard, anki.bufferSecondsPerCard);
+      if (!est) {
+        showToast('Renseigne d’abord un nombre de cartes dues');
+        return;
+      }
+      const clamped = Math.min(4, Math.max(0.5, est));
+      const { map, currentGlobalIdx } = getDayIndexMapping();
+      const target = map[currentGlobalIdx];
+      if (!target) return;
+      const day = state.weeks[target.wIdx].days[target.dIdx];
+      let updated = false;
+      ['morning', 'afternoon'].forEach(period => {
+        day[period].forEach(slot => {
+          if (slot.subject === 'anki') {
+            slot.duration = clamped;
+            updated = true;
+          }
+        });
+      });
+      if (!updated) {
+        showToast('Aucun créneau Anki trouvé sur la journée cible');
+        return;
+      }
+      saveState('Anki jour appliqué');
+      renderWeeks();
+      showToast(`${day.label} : Anki ajusté à ~${formatHours(clamped)} (+${anki.bufferSecondsPerCard}s/carte)`);
+    });
+
+    // Réinitialisation avec modale
+    document.getElementById('btnReset').addEventListener('click', () => {
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      state = getDefaultData();
+      saveState();
+      renderColorPanel();
+      renderWeeks();
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      showToast('Planning réinitialisé');
+    });
+
+    // Impression PDF (toujours afficher les 3 semaines pour le PDF)
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      const prevTab = activeTab;
+      activeTab = 'all';
+      renderWeeks();
+      setTimeout(() => {
+        window.print();
+        activeTab = prevTab;
+        renderWeeks();
+      }, 100);
+    });
+
+    // Initialisation
+    ensureAnkiConfig();
+    updateSaveIndicator('Enregistré');
+    refreshAnkiPanelUI();
+    renderColorPanel();
+    renderWeeks();
+  </script>
+</body>
+</html>
